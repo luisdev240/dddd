@@ -211,9 +211,10 @@ $('flash').addEventListener('click', async () => {
   try {
     await toIdle();
     const total = SLOT_END - BASE;
-    for (let page = BASE & ~(pageSize - 1); page < SLOT_END; page += pageSize) {
+    // >>> 0 keeps addresses unsigned (JS bit operators give signed 32-bit numbers)
+    for (let page = (BASE - (BASE % pageSize)) >>> 0; page < SLOT_END; page += pageSize) {
       const from = Math.max(page, BASE), to = Math.min(page + pageSize, SLOT_END);
-      if (from < SLOT_B || to > SLOT_END) throw new Error('Adresse hors du slot B, arrêt.');
+      if (page < SLOT_B || from >= to || to > SLOT_END) throw new Error('Adresse hors du slot B, arrêt.');
       await erasePage(page);
       for (let a = from; a < to; a += xfer) {
         const off = a - BASE, end = Math.min(a + xfer, to) - BASE;
